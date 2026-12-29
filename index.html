@@ -145,15 +145,15 @@ function resize(){
   wide=innerWidth/innerHeight>1;const key=innerWidth+'x'+innerHeight;if(key!==lastKey){lastKey=key;build()}
 }
 /* ---------- Bedienung: ein Finger, eine Geste ---------- */
-let down=false,mx=0,my=0,dragX=0,lx=0;
-const start=x=>{down=true;lx=x;ringT=0;holdT=0;dragX=0},stop=()=>{if(down){down=false;rush=1;if(hold>.5)fall()}};
-addEventListener('pointerdown',e=>{if(!e.button){start(e.clientX);try{cv.setPointerCapture(e.pointerId)}catch(_){}}});
-addEventListener('pointermove',e=>{mx=e.clientX/innerWidth*2-1;my=e.clientY/innerHeight*2-1;if(down){dragX+=(e.clientX-lx)/innerWidth*2.4;lx=e.clientX}});
+let down=false,mx=0,my=0,dragX=0,dragY=0,lx=0,ly=0;
+const start=(x,y)=>{down=true;lx=x;ly=y;dragY=0;ringT=0;holdT=0;dragX=0},stop=()=>{if(down){down=false;rush=1;if(hold>.5)fall()}};
+addEventListener('pointerdown',e=>{if(!e.button){start(e.clientX,e.clientY);try{cv.setPointerCapture(e.pointerId)}catch(_){}}});
+addEventListener('pointermove',e=>{mx=e.clientX/innerWidth*2-1;my=e.clientY/innerHeight*2-1;if(down){dragX+=(e.clientX-lx)/innerWidth*2.4;lx=e.clientX;dragY=Math.max(-.95,Math.min(.65,dragY+(e.clientY-ly)/innerHeight*1.8));ly=e.clientY}});
 for(const n of ['pointerup','pointercancel','blur'])addEventListener(n,stop);
 /* Finger weg oder Maus aus dem Fenster: zurück zur Mitte */
 const rest=()=>{mx=my=0};for(const n of ['pointerup','pointercancel'])addEventListener(n,e=>{if(e.pointerType==='touch')rest()});document.documentElement.addEventListener('pointerleave',rest);
 addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();start(0)}});addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')stop()});
+addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();start(0,0)}});addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')stop()});
 
 /* ---------- Klang: komplett im Browser erzeugt, startet erst nach der ersten Berührung ---------- */
 let ac,master,dry,wet,bedG,swG,swF,loud=true,acc=0;const sb=document.getElementById('snd');
@@ -200,7 +200,7 @@ function frame(now){
   if(++frames>40&&raw<.5){slow=slow*.95+raw*.05;if(slow>.027&&dpr>1){dpr=Math.max(1,dpr*.75);frames=0;slow=0;resize()}}
   hold+=((down?1:0)-hold)*(1-Math.exp(-dt*(down?3.2:4.5)));rush*=Math.exp(-dt*1.7);ringT+=dt;if(down)holdT+=dt;
   R+=dt;T+=dt*(calm?.35:1)*((1-hold)*(1+rush*2.6)+.015);
-  const ty=calm?0:(1-hold)*(Math.sin(R*.23)*.12+mx*.26)+hold*(Math.sin(holdT*.55)*.95+dragX),tp=calm?0:my*.13*(1-hold)+hold*.16;
+  const ty=calm?0:(1-hold)*(Math.sin(R*.23)*.12+mx*.26)+hold*(Math.sin(holdT*.55)*.95*(1-.65*Math.min(1,Math.abs(dragY)*1.3))+dragX),tp=calm?0:my*.13*(1-hold)+hold*(.16+dragY);
   yaw+=(ty-yaw)*(1-Math.exp(-dt*3));pit+=(tp-pit)*(1-Math.exp(-dt*3));
   const lt=calm?0:Math.min(1,Math.hypot(mx,my*.8));lean+=(lt-lean)*(1-Math.exp(-dt*3.5));
   const dist=D-hold*(wide?2.2:.6)+lean*(1-hold)*(wide?.9:.6),cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pit),sp=Math.sin(pit);
